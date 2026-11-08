@@ -146,6 +146,26 @@ any of: entering a repo this session did not start in · starting or stopping a
 stack · taking a host port · creating or deleting a data volume · cherry-picking
 between projects · merging to main · dispatching a subagent into these repos.
 
+# Heavy work never runs on this laptop
+
+This laptop is shared by several Claude sessions and their subagents, the
+owner's editor, dev stacks and screen recordings. One heavy job saturates it
+for everyone.
+
+- **Heavy means:** headless browsers (Playwright, Chromium, HyperFrames check
+  or render), video encodes, full test suites, type checks of large projects,
+  numpy/ML work, docker image builds. Run them on another machine, through the
+  remote commands each project has.
+- **Light means:** editing, git, a short ffmpeg probe, one quick targeted check
+  (`--only`). Before anything heavy that truly must run here (a screen capture),
+  look at `cat /proc/loadavg` and tell the peer sessions first.
+- **Never search the whole filesystem** (`find /`, `bfs /`, `locate`): it
+  crawls the Windows drive through `/mnt/c`. Search the repo, or put the file
+  at a known path.
+- **No idle servers:** stop a dev server nobody is using (`docker compose stop`)
+  instead of leaving it polling.
+- Every subagent brief carries this section.
+
 # Push notifications to the phone
 
 The owner works with Remote Control and the Claude app on their phone. The
