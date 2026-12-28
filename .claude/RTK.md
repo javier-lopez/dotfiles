@@ -26,8 +26,6 @@ which rtk             # Verify correct binary
 All other commands are automatically rewritten by the Claude Code hook.
 Example: `git status` → `rtk git status` (transparent, 0 tokens overhead)
 
-Refer to CLAUDE.md for full command reference.
-
 ## ⚠️ When the filter LIES — use `rtk proxy` to bypass
 
 For some commands rtk substitutes the actual output with a SCHEMATIC representation to save tokens. The filtered output is structurally similar to the real one but contains type placeholders instead of values, e.g. `curl https://api.example.com/version` may return:
