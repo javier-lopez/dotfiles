@@ -160,6 +160,9 @@ if [ -f ~/.shundle/bundle/shundle/shundle ]; then
 
     Bundle="gh:javier-lopez/learn"  #repository of commands
         PostInstall='sh/tools/wcd --update && sh/tools/wcd --cron'
+        #only where they make sense: skipped, not failed, on any other machine
+        PostInstall='[ ! -d /mnt/wslg ] || ! command -v rscode >/dev/null || sh/tools/rscode-restore --cron'
+        PostInstall='[ ! -f ~/.config/recargas-telcel/config ] || sh/tools/recargas-telcel --cron'
                     #wcd --no-cron #after rm ~/.shundle/bundle/learn
 
         #SHUNDLE_BIN="${HOME}/.bin" #where Expose links their commands
