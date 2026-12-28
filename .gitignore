@@ -359,7 +359,6 @@
 #Claude Code: curated config only, never state or credentials
 /.claude/*
 !/.claude/CLAUDE.md
-!/.claude/RTK.md
 !/.claude/parallel-sessions.md
 !/.claude/settings.json
 /.claude.json

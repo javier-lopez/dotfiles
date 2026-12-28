@@ -18,10 +18,9 @@
 #this file, so a machine can read and edit the list it was built from
 .dot/include
 
-#Claude Code's instructions. CLAUDE.md imports RTK.md and points at
-#parallel-sessions.md, so the three only make sense together
+#Claude Code's instructions. CLAUDE.md points at parallel-sessions.md, so the
+#two only make sense together
 .claude/CLAUDE.md
-.claude/RTK.md
 .claude/parallel-sessions.md
 
 #the directories wcd's index must never learn: caches, build trees and
