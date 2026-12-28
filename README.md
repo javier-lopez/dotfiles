@@ -12,7 +12,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/javier-lopez/dotfiles/mast
 
 One command leaves the machine finished: the repo is cloned into `~/.dotfiles.git`, the files land in `~`, and [shundle](https://github.com/javier-lopez/shundle) is installed and run against the `Bundle=` lines of the tracked `.bashrc`, which is what puts the plugins and `~/.bin` in place. Open a new shell and everything is live.
 
-It checks out only what this machine already has, plus what `.dot/include` lists for every machine. **The repo wins**: a tracked file whose content differs is renamed beside itself first, as `<file>.dotfiles.<timestamp>`, and then replaced. It stays where it was, so `~/.bashrc` from this machine is right there as `~/.bashrc.dotfiles.20260915-233500`. A machine already in sync renames nothing.
+It checks out only what this machine already has, plus what `.dot/include` lists for every machine. On WSL it adds what `.dot/include.wsl` lists. **The repo wins**: a tracked file whose content differs is renamed beside itself first, as `<file>.dotfiles.<timestamp>`, and then replaced. It stays where it was, so `~/.bashrc` from this machine is right there as `~/.bashrc.dotfiles.20260915-233500`. A machine already in sync renames nothing.
 
 ```sh
 ls -d ~/.*.dotfiles.*            # what this machine had before

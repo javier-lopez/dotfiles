@@ -1,0 +1,8 @@
+# WSLg has no sound card, only a PulseAudio server: send ALSA's default device to it.
+# Without this, programs that record through ALSA (Claude Code's dictation) find no microphone.
+pcm.!default {
+    type pulse
+}
+ctl.!default {
+    type pulse
+}

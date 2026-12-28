@@ -15,6 +15,9 @@ DOT_URL="https://github.com/javier-lopez/dotfiles.git"
 #the plugin manager the versioned .bashrc configures; overridable so the tests
 #can point at a local repo and keep the network out of the suite
 [ -z "${DOT_SHUNDLE_URL}" ] && DOT_SHUNDLE_URL="https://github.com/javier-lopez/shundle"
+#the directory only a WSL machine has; overridable so the tests can be either
+#kind of machine wherever they run
+[ -z "${DOT_WSLG_DIR}" ] && DOT_WSLG_DIR="/mnt/wslg"
 
 _usage() {
     printf "%s\\n" "Usage: ${PROGNAME} [git command] [args]..."
@@ -50,6 +53,13 @@ _git() {
     git -C "${HOME}" --git-dir="${DOT_DIR}" --work-tree="${HOME}" "${@}"
 }
 
+_bootstrap_list() {
+    #the paths a list file of the repo names, without comments, blank lines,
+    #trailing blanks or leading slashes; nothing when the repo has no such file
+    _git show "HEAD:${1}" 2>/dev/null | sed \
+        -e '/^[[:space:]]*#/d' -e 's/[[:space:]]*$//' -e 's|^/*||' -e '/^$/d'
+}
+
 _bootstrap() {
     #overwrites, but never loses: a file that already exists under ~ is renamed
     #to <file>.dotfiles.<timestamp> and then replaced by the repo's version
@@ -75,8 +85,7 @@ _bootstrap() {
     #to every machine is a commit there and not a new version of this script.
     #It is read with 'show' because at this point nothing exists in the work
     #tree yet. The rest stays in the repo until 'dot get /<path>'
-    always="$(_git show HEAD:.dot/include 2>/dev/null | sed \
-        -e '/^[[:space:]]*#/d' -e 's/[[:space:]]*$//' -e 's|^/*||' -e '/^$/d')"
+    always="$(_bootstrap_list .dot/include)"
 
     #a repo without the file, or with an empty one, still has to bootstrap
     #into something that can go and get the rest: the ignore rules so the
@@ -84,6 +93,11 @@ _bootstrap() {
     #exists. That is a floor, not a default - .dot/include lists them too
     [ -n "${always}" ] || always=".gitignore
 .bin/dot"
+
+    #a WSL machine also gets .dot/include.wsl. It goes after the floor, so
+    #that list alone never passes for the whole answer
+    [ -e "${DOT_WSLG_DIR}" ] && always="${always}
+$(_bootstrap_list .dot/include.wsl)"
 
     #the list becomes "$@": split on newlines alone so a tracked path with a
     #space in it survives, with globbing off so a '*' in it stays a literal.

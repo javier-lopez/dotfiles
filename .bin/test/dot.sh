@@ -67,6 +67,10 @@ chmod +x "${TMP}/shundle/bin/shundle"
  git -c user.name=t -c user.email=t@t commit -qm stub) >/dev/null 2>&1
 DOT_SHUNDLE_URL="file://${TMP}/shundle"; export DOT_SHUNDLE_URL
 
+#bootstrap looks for WSLg: point it at a path that is not there, so every case
+#is a plain machine wherever the suite runs, until one asks for WSL
+DOT_WSLG_DIR="${TMP}/no-wslg"; export DOT_WSLG_DIR
+
 #this machine's .bashrc asks for plugins, so bootstrap must set shundle up
 HOME="${TMP}/home"; export HOME; mkdir -p "${HOME}/project"
 printf "%s\\n" "local bashrc" "Bundle='javier-lopez/shundle'" > "${HOME}/.bashrc"
@@ -103,6 +107,9 @@ _t 'test ! -e "${HOME}/.bin/test"'
 _t 'test ! -e "${HOME}/.config/nvim"'
 _t 'test -f "${HOME}/.dot/include"'
 _t 'test -f "${HOME}/.ban.wcd"'
+#not a WSL machine, so nothing of .dot/include.wsl
+_t 'test ! -e "${HOME}/.config/alsa"'
+_t '! dot sparse-checkout list | grep -qx "/.config/alsa/asoundrc"'
 _t 'dot sparse-checkout list | grep -qx "/.dot/include"'
 _t 'dot sparse-checkout list | grep -qx "/.ban.wcd"'
 _t 'test X"$(cd "${HOME}/project" && dot ls-files | wc -l)" = X"$(dot ls-files | wc -l)"'
@@ -197,6 +204,27 @@ _t 'test -f "${HOME}/.vimrc"'
 _t 'test -f "${HOME}/.inputrc"'
 _t 'test ! -e "${HOME}/.gitignore"'
 _t 'test ! -e "${HOME}/.bin/dot"'
+_t 'test X"$(dot sparse-checkout list | wc -l)" = X"2"'
+
+#a WSL machine gets .dot/include.wsl on top of .dot/include, not instead of it
+mkdir "${TMP}/wslg"; DOT_WSLG_DIR="${TMP}/wslg"
+HOME="${TMP}/wsl"; export HOME; mkdir -p "${HOME}"
+dot bootstrap "${REMOTE}" >/dev/null 2>&1
+WSL="${?}"
+_t 'test X"${WSL}" = X"0"'
+_t 'grep -q "type pulse" "${HOME}/.config/alsa/asoundrc"'
+_t 'dot sparse-checkout list | grep -qx "/.config/alsa/asoundrc"'
+_t 'test -f "${HOME}/.ban.wcd"'
+_t 'test ! -e "${HOME}/.asoundrc"'
+_t 'test X"$(dot status --short)" = X""'
+
+#and one whose repo has neither list still gets the floor
+HOME="${TMP}/wslfloor"; export HOME; mkdir -p "${HOME}"
+dot bootstrap "file://${TMP}/nolist.git" >/dev/null 2>&1
+WSLFLOOR="${?}"
+_t 'test X"${WSLFLOOR}" = X"0"'
+_t 'test -x "${HOME}/.bin/dot"'
+_t 'test -f "${HOME}/.gitignore"'
 _t 'test X"$(dot sparse-checkout list | wc -l)" = X"2"'
 
 printf "%s\\n" "dot: ${PASS} passed, ${FAIL} failed"

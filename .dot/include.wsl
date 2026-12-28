@@ -1,0 +1,7 @@
+#paths a WSL machine checks out at bootstrap, on top of .dot/include. Same
+#format as that file. dot reads this one only where /mnt/wslg exists, so
+#nothing listed here reaches any other machine.
+
+#WSLg has no sound card, only a PulseAudio server: this sends ALSA's default
+#device to it. It loads after ~/.asoundrc, which is for a real sound card
+.config/alsa/asoundrc
