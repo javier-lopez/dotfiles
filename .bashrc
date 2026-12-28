@@ -5,6 +5,17 @@
 #do nothing if not running interactively
 [ -z "${PS1}" ] && return
 
+#path, add a dir only if it exists and is not there yet, so nested shells
+#don't pile up copies of it
+_rc_path_prepend() {
+    [ -d "${1}" ] || return 0
+    case ":${PATH}:" in *":${1}:"*) ;; *) export PATH="${1}${PATH:+:${PATH}}" ;; esac
+}
+_rc_path_append() {
+    [ -d "${1}" ] || return 0
+    case ":${PATH}:" in *":${1}:"*) ;; *) export PATH="${PATH:+${PATH}:}${1}" ;; esac
+}
+
 #WSL performance hack START ====================================================
 _rc_winpath=""
 case ":${PATH}:" in *:/mnt/*)
@@ -22,7 +33,7 @@ esac
 #===============================================================================
 
 set -o vi #this is sparta!
-stty -ctlecho #don't show ^C when pressing Ctrl+C
+[ -t 0 ] && stty -ctlecho #don't show ^C when pressing Ctrl+C
 
 #http://www.gnu.org/software/bash/manual/html_node/The-Shopt-Builtin.html
 [ "${BASH_VERSINFO}" -ge "4" ] && shopt -s autocd cdspell dirspell
@@ -50,9 +61,9 @@ fi
 #=============================== Environment  ==================================
 #===============================================================================
 
-[ -d "$HOME/bin" ]        && export PATH="${HOME}/bin:${PATH}"
-[ -d "$HOME/.local/bin" ] && export PATH="${HOME}/.local/bin:${PATH}"
-[ -d "$HOME/.bin" ]       && export PATH="${HOME}/.bin:${PATH}"
+_rc_path_prepend "${HOME}/bin"
+_rc_path_prepend "${HOME}/.local/bin"
+_rc_path_prepend "${HOME}/.bin"
 
 #gpg
 export GPGKEY="6ACFB9D8"
@@ -82,7 +93,7 @@ if [ -s "$NVM_DIR/nvm.sh" ]; then
         _nvm_hops=$(( _nvm_hops + 1 ))
     done
     if [ -d "${NVM_DIR}/versions/node/${_nvm_want}/bin" ]; then
-        export PATH="${NVM_DIR}/versions/node/${_nvm_want}/bin:${PATH}"
+        _rc_path_prepend "${NVM_DIR}/versions/node/${_nvm_want}/bin"
     else #the alias did not lead anywhere: pay the half second rather than
          #leave a shell with no node in it
         nvm use --silent default >/dev/null 2>&1
@@ -101,7 +112,7 @@ export QUILT_REFRESH_ARGS="--no-timestamps --no-index -p ab"
 export QUILT_DIFF_OPTS='-p'
 
 if command -v "ccache" >/dev/null 2>&1; then
-    export PATH="${PATH}:/usr/lib/ccache"
+    _rc_path_append "/usr/lib/ccache"
     export CCACHE_DIR="${HOME}/.ccache"
     export CCACHE_SIZE="2G"
 fi
@@ -171,6 +182,7 @@ fi
 [ -n "${_rc_winpath}" ] && PATH="${PATH}:${_rc_winpath}"
 unset _rc_winpath
 export PATH
+unset -f _rc_path_prepend _rc_path_append
 #===============================================================================
 
 [ -f ~/.credentials ] && . ~/.credentials
