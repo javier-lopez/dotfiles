@@ -80,9 +80,11 @@ backports are normal. Every session AND every dispatched subagent follows it.
 - A full `tests:e2e` run costs ~15 min. One green run over a given tree is
   THE result for every session; rerun only when changes landed AFTER that
   run — and only when they touch surface e2e covers.
-- No pre-flight and no window negotiation before launching it: run.sh's
-  `host_busy_check()` refuses to start on a stressed host — launch and let
-  it decide (owner, 2026-09-08). If it refuses, wait and retry later.
+- No pre-flight and no window negotiation before launching it: launch and
+  let `doorman` decide (owner, 2026-09-08 and 2026-12-23), which every run.sh
+  asks: one slot and one limit for all the sessions of this machine. A whole
+  suite is refused here, exit 90, and the line names its `remote` form: run
+  that. `.agents/build-nodes.md` says the rest.
 
 ## Subagent briefs
 

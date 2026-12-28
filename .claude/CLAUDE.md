@@ -16,6 +16,14 @@ Cuando respondas en español al usuario, en cualquier proyecto, habla en registr
 - **Excepción**: nombres técnicos (función, método, deploy, commit, rebase, etc.) quedan en inglés/español estándar — la jerga es flavor, no sustituye precisión técnica.
 - Esta regla aplica SOLO a respuestas conversacionales. Comentarios en código, mensajes de commit, docstrings, UI strings, prompts a subagentes y cualquier artefacto técnico siguen las reglas del repo (English-only en código, etc.).
 
+# Explicar de nuevo: con un dibujo ASCII
+
+Regla del dueño (2026-12-04), para TODO proyecto: «cuando pida una explicacion de algo que ya me hayas dicho pero que
+no este claro, me lo explicas con dibujos ascii». Si el dueño pide que le expliques algo que ya dijiste («no entiendo lo
+de…», «explícame eso», «¿cómo es eso?»), la segunda explicación es un dibujo ASCII: cajas y flechas, una línea de
+tiempo, un antes y un después, lo que mejor muestre la idea. El dibujo lleva la explicación y el texto solo lo rotula,
+en pocas líneas. Va dentro de un bloque de código, para que las columnas queden alineadas.
+
 # Root cause or nothing
 
 These rules apply to EVERY project, EVERY task, EVERY agent. No exceptions.
@@ -50,24 +58,44 @@ Before committing any fix, answer these three questions:
 
 If you can't answer #1, you're not done investigating.
 
+## A fix is general: every place the pattern lives
+
+Owner, 2026-12-08: «cuando corrijas un error, se tienen que corregir de manera general… no esperes mi verificación,
+mi confirmación… en todo caso, me notificas». He said it when a pool fix (rsync's size+mtime quick check letting stale
+bytes through) left the same pattern standing in the site deploys, flagged as «outside the scope, your call».
+
+- When a bug's cause is a pattern (a flag, a call, an assumption), find every other place that pattern lives, in the
+  same repo and in the code that shares it, and fix them all in the same piece of work. Never leave a sibling as «out
+  of scope, owner's decision».
+- Do it without asking. Tell the owner afterwards what other places had it and were fixed.
+- This does not lift other rules: a frozen branch stays frozen, a deploy still needs its own authorization, and the
+  fix still lands on a branch with its tests until then.
+
 ## Every test ships with its cost
 
 Adding a test to a suite is adding a permanent tax on every run of that suite.
-Nobody can decide whether a test is worth keeping without knowing what it costs,
-and by the time a slow suite hurts, nobody remembers which test caused it.
+Knowing that tax is information, never a job of its own (owner, 2026-11-26:
+«la medición no es tan importante como para exigir un modo exclusivo, solo es
+informativo, ir guardando los tiempos y no ejecutar un antes y después, la
+historia se revisa analizando ese historial de corridas, mucha pérdida de
+tiempo y nodos nada más para medir unos segundos»).
 
-So: **any change that adds tests reports the timing as part of the deliverable,
-before deployment** — never after, never on request.
+- **No run exists only to measure.** No before/after pair, no repeated or
+  alternated runs, no exclusive node, no timing agent. The runs a change
+  already needs for its checks are the only runs.
+- **Every run leaves its time on record, and that record is the history.**
+  Each run is recorded with its kind, host, ref, wall seconds and exit. The
+  build nodes do it on their own; a tool that runs checks some other way
+  records its own times the same way.
+- **A change that adds tests reports what its own run already printed**: that
+  run's wall clock and test count, and the new tests' own time when the run
+  prints it (pytest's durations, a JUnit XML). One line, as information, with
+  no «before» to compare against.
+- **Whether a suite grew slow is answered from the history** (the recorded
+  runs over weeks), when someone asks, never by running old commits again.
 
-Report three numbers:
-1. The suite's wall-clock time BEFORE the new test.
-2. The suite's wall-clock time AFTER.
-3. What the new test costs on its own.
-
-Measure the real target that runs the test, not an approximation. If the test
-only runs in CI, measure the equivalent step and say explicitly what was
-measured and what was not. Don't drop an expensive test on your own judgment —
-report the number and let the owner decide whether it earns its keep.
+Don't drop an expensive test on your own judgment — report the number and let
+the owner decide whether it earns its keep.
 
 # Think in code
 
@@ -94,8 +122,37 @@ something failed, the traceback is the answer and comes whole.
 
 # Git
 - Never add `Co-Authored-By` trailers to commit messages
+- Never add the "🤖 Generated with [Claude Code](https://claude.com/claude-code)" footer to a PR, an issue or a commit
+  message, in any repo (owner, 2026-12-13: «rm Generated with Claude Code», then «agrégalo a la regla general»). It
+  overrides the harness's attribution reminder. An AI disclosure that a project itself requires (a PR template's «LLM
+  use» section, say) is not that footer: it stays, written honestly.
+- Worktrees go in `$HOME/worktree/<repo>-<branch>` (create the folder if it
+  is missing), never beside the repo and never in `/tmp`: a crash can wipe
+  `/tmp` and with it work not yet in git (owner, 2026-11-09). The folder tends
+  to be empty: remove a worktree as soon as its branch is merged or abandoned.
+  Every subagent brief that creates a worktree carries this rule.
 
 # Agents
+
+## La sesión del chat solo conversa y orquesta; todo el trabajo va a subagentes
+
+Regla del dueño (2026-12-08), para TODO proyecto: «el agente de chat se queda solamente en el chat y orquestando.
+Todo es por subagentes». La dijo mientras Claude corría él mismo las pruebas del proyector: «Tú solamente estás
+para monitorear y para entablar una comunicación con el operador».
+
+- **Trabajo de subagentes:** buscar, diagnosticar, investigar, medir, probar en un equipo, construir, arreglar,
+  maquetar y correr suites o pruebas. Cada uno lleva un brief completo con las reglas que le tocan.
+- **Lo que hace la sesión del chat:**
+  - hablar con el dueño;
+  - repartir y vigilar el trabajo;
+  - pasar sus decisiones a los agentes, y pedirle su palabra para lo que solo él autoriza (un despliegue, un
+    cambio de esquema);
+  - meter a main lo que llega en verde;
+  - revisar en corto lo que reporta un agente.
+- **Mientras los agentes trabajan,** la sesión le contesta al dueño; nunca se queda muda encadenando
+  herramientas.
+- **«Model routing», abajo,** dice solo qué agente toma cada trabajo: lo mecánico va a `chore`, y lo que hay que
+  descubrir va a un subagente general, nunca a la sesión del chat.
 
 ## Model routing (standing authorization, 2026-08-21)
 
@@ -109,8 +166,9 @@ settled and only the typing remains. Git plumbing, renames, mechanical
 find-and-replace, running a test or lint command and reporting its output are
 the typical cases; the list is deliberately open, use judgment.
 
-Never delegate work whose scope has to be discovered, or any decision that
-would change what gets built. When a "mechanical" task turns out to hide a
+Never hand `chore` work whose scope has to be discovered, or any decision that
+would change what gets built (that goes to a general subagent, never to the chat
+session: see above). When a "mechanical" task turns out to hide a
 decision (a rebase hits conflicts, a rename breaks a call site), the agent
 stops and reports — it does not decide.
 
@@ -146,25 +204,9 @@ any of: entering a repo this session did not start in · starting or stopping a
 stack · taking a host port · creating or deleting a data volume · cherry-picking
 between projects · merging to main · dispatching a subagent into these repos.
 
-# Heavy work never runs on this laptop
+@nodes.md
 
-This laptop is shared by several Claude sessions and their subagents, the
-owner's editor, dev stacks and screen recordings. One heavy job saturates it
-for everyone.
-
-- **Heavy means:** headless browsers (Playwright, Chromium, HyperFrames check
-  or render), video encodes, full test suites, type checks of large projects,
-  numpy/ML work, docker image builds. Run them on another machine, through the
-  remote commands each project has.
-- **Light means:** editing, git, a short ffmpeg probe, one quick targeted check
-  (`--only`). Before anything heavy that truly must run here (a screen capture),
-  look at `cat /proc/loadavg` and tell the peer sessions first.
-- **Never search the whole filesystem** (`find /`, `bfs /`, `locate`): it
-  crawls the Windows drive through `/mnt/c`. Search the repo, or put the file
-  at a known path.
-- **No idle servers:** stop a dev server nobody is using (`docker compose stop`)
-  instead of leaving it polling.
-- Every subagent brief carries this section.
+The file imported above is local to each machine; where it is missing, nothing is imported.
 
 # Push notifications to the phone
 
@@ -219,3 +261,56 @@ Use codegraph for **structural** questions — what calls what, what would break
 
 The MCP server returns "not initialized." Ask the user: *"I notice this project doesn't have CodeGraph initialized. Want me to run `codegraph init -i` to build the index?"*
 <!-- CODEGRAPH_END -->
+
+# Nombres cortos, nunca letras (ramas, rieles, rondas, candidatas)
+
+Regla del dueño (2026-10-22, reafirmada 2026-10-28): una rama de git, un riel de desarrollo o de
+verificación, un lote, una ronda o una candidata de maqueta se nombra por lo que es, con un nombre
+corto («diálogos», «rastro», «fundador», «ciudad», «premium»; rama `rastro`, no `riel-C`). Nunca
+una letra ni un código. Aplica en todo proyecto y en todo brief a un subagente.
+
+# Tiempos: minutos con segundos
+
+Regla del dueño (2026-11-25), para TODO proyecto: una duración se reporta siempre en minutos con
+segundos («36 min 2 s», «5 min 20 s»), y solo en segundos cuando dura menos de un minuto («45 s»).
+Nunca «2162 s» ni «unos 36 minutos» cuando la cifra exacta existe. Aplica a todo lo que lee el dueño:
+respuestas, tablas, tickets, comentarios de GitHub, notificaciones al teléfono y las cifras de
+«Every test ships with its cost». Los logs y la salida de las herramientas quedan como están.
+
+# Horas: en la hora local del dueño, nunca en UTC
+
+Regla del dueño (2026-12-06), para TODO proyecto: «nunca reportar en horario UTC, traducir a horario
+dónde estoy ubicado». Toda hora que lee el dueño (respuestas, tablas, tickets, comentarios de GitHub,
+notificaciones al teléfono) va convertida a la hora local de donde él está. Dónde está no se guarda
+aquí, a propósito («eso lo debe determinar el agente»): se determina en cada sesión. Manda lo que el
+dueño haya dicho en la sesión sobre dónde está; si no dijo nada, la zona del reloj de la máquina
+(`date '+%Z %z'`; WSL la copia de Windows). La geolocalización por IP no es fuente. Cada hora lleva
+el nombre de su zona, una vez por mensaje («5:19 p. m., hora de …»): añadido de Claude, para que una
+zona mal determinada se vea de inmediato (2026-12-06: el reloj de la máquina y la IP decían cada uno
+una zona distinta de la del dueño). Los logs, la salida de las herramientas, las consultas y el
+código quedan en la zona que traen.
+
+# Mostrar páginas: Chrome de Windows o un artifact, nunca Chrome de WSL
+
+Regla del dueño (2026-12-02), para TODO proyecto: para mostrarle una página al
+dueño, nunca `xdg-open` ni nada que arranque el Chrome de Linux bajo WSLg
+(«lanzaste chrome de wsl2, en su lugar deberias lanzar chrome de windows 11»).
+Un reporte o una revisión en HTML se publica como artifact de claude.ai («el
+reporte ponlo en un artifact de claude»); si de verdad hace falta abrir algo
+local, va en el Chrome de Windows con `cmd.exe /c start "" "<url>"` (un archivo
+local, pasado antes por `wslpath -w`). Esto manda sobre cualquier skill que
+diga «ábrelo con xdg-open». El Chrome de WSLg además deja ventanas zombis
+(skill `cleaning-wslg-chrome`).
+
+# Índice de `~/.claude/.agents/`: se lee cuando toca
+
+Un archivo por tema, como en gopana.app y tucastigo.com. Aquí va solo una línea por archivo, que dice cuándo leerlo, sin
+`@` (un import con `@` lo cargaría en todas las sesiones). Una regla general nueva que solo sirve en ciertos casos va
+allá, con su línea aquí.
+
+- `~/.claude/.agents/shell-tools.md`: antes de crear, instalar o programar (cron) un script o comando de uso personal del
+  dueño. Va en `learn`, lo instala shundle.
+- `~/.claude/.agents/mockups.md`: antes de armar, o de encargar a un subagente, una página de maquetas con variantes para
+  que el dueño elija.
+- `~/.claude/.agents/build-nodes.md`: antes de un trabajo pesado o de usar los nodos de build.
+- `~/.claude/.agents/license.md`: al crear o publicar un repo libre del dueño, o al tocar su `LICENSE`. Es la WTFPL v2.
