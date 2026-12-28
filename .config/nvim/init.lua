@@ -674,7 +674,8 @@ require("lazy").setup({ -- :Lazy
                             -- It is recommended to disable copilot.lua's suggestion and panel modules, as they can interfere with completions properly appearing in copilot-cmp.
                             suggestion = { enabled = false },
                             panel = { enabled = false },
-                            copilot_node_command = vim.fn.expand("$HOME") .. "/AppData/Local/nvm/v23.6.1/node.exe",
+                            -- nvm's node on Windows; nil elsewhere, which leaves copilot.lua's own default, the node in $PATH
+                            copilot_node_command = vim.fn.has("win32") == 1 and vim.fn.expand("$HOME") .. "/AppData/Local/nvm/v23.6.1/node.exe" or nil,
                         })
                     end,
                 },
