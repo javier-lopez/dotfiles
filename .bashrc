@@ -141,7 +141,7 @@ if [ -f ~/.shundle/bundle/shundle/shundle ]; then
         #ALIAZATOR_PLUGINS="none"
         #ALIAZATOR_PLUGINS="minimal"
         ALIAZATOR_PLUGINS="installed"
-        ALIAZATOR_OVERRIDE="cd gs size install"
+        ALIAZATOR_OVERRIDE="cd gs size install play"
         #ALIAZATOR_PLUGINS="all"
         #ALIAZATOR_PLUGINS="custom:minimal,git,apt-get,vagrant,vim"
     Bundle="github:javier-lopez/shundle-plugins/colorize"
@@ -182,6 +182,7 @@ fi
 [ -n "${_rc_winpath}" ] && PATH="${PATH}:${_rc_winpath}"
 unset _rc_winpath
 export PATH
+_rc_path_append "/mnt/c/Program Files/MPV Player" #mpv.exe, for aliazator's play
 unset -f _rc_path_prepend _rc_path_append
 #===============================================================================
 
