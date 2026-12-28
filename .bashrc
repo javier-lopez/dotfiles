@@ -72,7 +72,7 @@ export GPG_TTY="$(tty)"
 #random vars
 export EDITOR="editor"
 export CSCOPE_EDITOR="$EDITOR"
-export BROWSER="x-www-browser"
+[ -d /mnt/wslg ] || export BROWSER="x-www-browser"
 #export LC_ALL=C
 
 #fix java ugliness
